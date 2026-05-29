@@ -40,6 +40,14 @@ Render Text sumamry of results and exit non-zero on failures
 junit2html --summary-matrix ./tests/junit-unicode.xml --max-failures 1
 ```
 
+Hide passing and/or skipped test cases from the HTML report
+
+```
+junit2html mytest-results.xml --filter-tests succeeded   # hide passing tests
+junit2html mytest-results.xml --filter-tests skipped     # hide skipped tests
+junit2html mytest-results.xml --filter-tests both        # hide both
+```
+
 
 # Installation
 

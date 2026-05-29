@@ -25,6 +25,13 @@ SKIPPED = CaseResult.SKIPPED
 ABSENT = CaseResult.ABSENT
 UNKNOWN = CaseResult.UNKNOWN
 
+# Maps a --filter-tests value to the set of outcomes to hide from the report
+FILTER_OUTCOMES = {
+    "succeeded": {PASSED},
+    "skipped": {SKIPPED},
+    "both": {PASSED, SKIPPED},
+}
+
 
 def clean_xml_attribute(element: "ET.Element", attribute: str, default: "Optional[str]"=None):
     """
@@ -495,11 +502,30 @@ class Junit(object):
                                 newproperty.value = property.attrib["value"]
                                 newcase.properties.append(newproperty)
 
-    def html(self, show_toc: bool=True):
+    def filter_tests(self, outcomes: "Optional[str]"):
+        """
+        Remove test cases with the given outcome(s) from the report.
+        :param outcomes: one of "succeeded", "skipped", "both" (or None for
+            no filtering)
+        :return:
+        """
+        if not outcomes:
+            return
+        hidden = FILTER_OUTCOMES[outcomes]
+        for suite in self.suites:
+            for classname in list(suite.classes):
+                testclass = suite.classes[classname]
+                testclass.cases = [case for case in testclass.cases
+                                   if case.outcome() not in hidden]
+                if not testclass.cases:
+                    del suite.classes[classname]
+
+    def html(self, show_toc: bool=True, filter_tests: "Optional[str]"=None):
         """
         Render the test suite as a HTML report with links to errors first.
         :return:
         """
+        self.filter_tests(filter_tests)
 
         doc = HTMLReport(show_toc=show_toc)
         title = "Test Results"

@@ -41,6 +41,11 @@ PARSER.add_argument("--hide-toc", dest="hide_toc", action="store_true",
                     default=False,
                     help="Don't include a table-of-contents in the HTML report")
 
+PARSER.add_argument("--filter-tests", dest="filter_tests", type=str,
+                    choices=["succeeded", "skipped", "both"],
+                    help="Hide test cases with the given outcome(s) from the "
+                         "HTML report ('both' hides succeeded and skipped)")
+
 PARSER.add_argument("REPORTS", metavar="REPORT", type=str, nargs="+",
                     help="Test file to read")
 
@@ -103,7 +108,7 @@ def run(args: "List[str]"):
             outfilename = infilename + ".html"
 
         report = parser.Junit(infilename)
-        html = report.html(show_toc=not opts.hide_toc)
+        html = report.html(show_toc=not opts.hide_toc, filter_tests=opts.filter_tests)
         if report.filename is not None:
             with open(outfilename, "wb") as outfile:
                 outfile.write(html.encode('utf-8'))

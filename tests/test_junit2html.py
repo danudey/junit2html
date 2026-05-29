@@ -150,6 +150,63 @@ def test_fail_exit(tmpdir):
     assert err.value.code != 0
 
 
+def _outcome_counts(junit):
+    passed = skipped = failed = 0
+    for suite in junit.suites:
+        passed += len(suite.passed())
+        skipped += len(suite.skipped())
+        failed += len(suite.failed())
+    return passed, skipped, failed
+
+
+def test_filter_tests_succeeded():
+    """
+    --filter-tests=succeeded should hide passing test cases
+    """
+    junit = parser.Junit(filename=get_filepath("junit-axis-windows.xml"))
+    assert _outcome_counts(junit) == (2, 1, 0)
+    junit.filter_tests("succeeded")
+    assert _outcome_counts(junit) == (0, 1, 0)
+
+
+def test_filter_tests_skipped():
+    """
+    --filter-tests=skipped should hide skipped test cases
+    """
+    junit = parser.Junit(filename=get_filepath("junit-axis-windows.xml"))
+    junit.filter_tests("skipped")
+    assert _outcome_counts(junit) == (2, 0, 0)
+
+
+def test_filter_tests_both():
+    """
+    --filter-tests=both should hide both passing and skipped test cases
+    """
+    junit = parser.Junit(filename=get_filepath("junit-axis-windows.xml"))
+    junit.filter_tests("both")
+    assert _outcome_counts(junit) == (0, 0, 0)
+
+
+def test_filter_tests_none_is_noop():
+    """
+    No filter should leave the report untouched
+    """
+    junit = parser.Junit(filename=get_filepath("junit-axis-windows.xml"))
+    junit.filter_tests(None)
+    assert _outcome_counts(junit) == (2, 1, 0)
+
+
+def test_filter_tests_runner(tmpdir):
+    """
+    The --filter-tests option should be accepted by the runner and produce
+    a report with the filtered cases removed
+    """
+    testfile = get_filepath("junit-axis-windows.xml")
+    outfile = os.path.join(tmpdir.strpath, "report.html")
+    runner.run([testfile, outfile, "--filter-tests", "both"])
+    assert os.path.exists(outfile)
+
+
 def test_skip_exit(tmpdir):
     """
     Test the tool exits with an error for --max-skipped
